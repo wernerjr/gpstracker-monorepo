@@ -1,4 +1,3 @@
-// Service Worker básico
 self.addEventListener('install', function(event) {
   self.skipWaiting();
 });

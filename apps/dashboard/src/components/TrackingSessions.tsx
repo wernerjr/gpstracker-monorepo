@@ -53,8 +53,8 @@ export function TrackingSessions({ onLoadingChange }: TrackingSessionsProps) {
           startTime: sortedLocations[0].timestamp,
           endTime: sortedLocations[sortedLocations.length - 1].timestamp,
           distance: totalDistance,
-          maxSpeed: maxSpeed, // Convertendo para km/h
-          averageSpeed: (totalSpeed / sortedLocations.length) // Convertendo para km/h
+          maxSpeed: maxSpeed,
+          averageSpeed: (totalSpeed / sortedLocations.length)
         };
       })
       .sort((a, b) => b.startTime - a.startTime);
