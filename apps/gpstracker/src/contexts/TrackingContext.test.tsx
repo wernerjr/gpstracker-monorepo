@@ -1,37 +1,41 @@
 import { render, renderHook, act } from '@testing-library/react';
+import { vi } from 'vitest';
 import { TrackingProvider, useTracking } from './TrackingContext';
 import { db } from '../services/localDatabase';
 import React from 'react';
 import { SyncProvider } from './SyncContext';
 
 // Mocks
-jest.mock('../services/localDatabase', () => ({
+vi.mock('../services/localDatabase', () => ({
   db: {
-    addLocation: jest.fn()
+    addLocation: vi.fn()
   }
 }));
 
-jest.mock('../services/firebase', () => ({
+vi.mock('../services/firebase', () => ({
   // Mock vazio do firebase
 }));
 
-jest.mock('../services/syncService', () => ({
+vi.mock('../services/syncService', () => ({
   // Mock vazio do syncService
 }));
 
-jest.mock('./SyncContext', () => ({
-  ...jest.requireActual('./SyncContext'),
-  useSync: () => ({
-    syncStatus: 'idle',
-    syncData: jest.fn(),
-    lastSyncDate: null,
-    updateUnsyncedCount: jest.fn()
-  })
-}));
+vi.mock('./SyncContext', async () => {
+  const actual = await vi.importActual('./SyncContext');
+  return {
+    ...actual,
+    useSync: () => ({
+      syncStatus: 'idle',
+      syncData: vi.fn(),
+      lastSyncDate: null,
+      updateUnsyncedCount: vi.fn()
+    })
+  };
+});
 
 describe('TrackingContext', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -66,7 +70,7 @@ describe('TrackingContext', () => {
 
     // Mock das permissões do navegador
     const mockPermissions = {
-      query: jest.fn().mockResolvedValue({ state: 'granted' })
+      query: vi.fn().mockResolvedValue({ state: 'granted' })
     };
     Object.defineProperty(navigator, 'permissions', {
       value: mockPermissions
@@ -74,9 +78,9 @@ describe('TrackingContext', () => {
 
     // Mock do getCurrentPosition
     const mockGeolocation = {
-      getCurrentPosition: jest.fn().mockImplementation(success => success(mockPosition)),
-      watchPosition: jest.fn(),
-      clearWatch: jest.fn()
+      getCurrentPosition: vi.fn().mockImplementation(success => success(mockPosition)),
+      watchPosition: vi.fn(),
+      clearWatch: vi.fn()
     };
     Object.defineProperty(navigator, 'geolocation', {
       value: mockGeolocation
@@ -130,12 +134,12 @@ describe('TrackingContext', () => {
 
     let positionCallback: (position: GeolocationPosition) => void;
     const mockGeolocation = {
-      getCurrentPosition: jest.fn(),
-      watchPosition: jest.fn((success) => {
+      getCurrentPosition: vi.fn(),
+      watchPosition: vi.fn((success) => {
         positionCallback = success;
         return 1;
       }),
-      clearWatch: jest.fn()
+      clearWatch: vi.fn()
     };
 
     Object.defineProperty(navigator, 'geolocation', {
@@ -157,7 +161,7 @@ describe('TrackingContext', () => {
   });
 
   it('deve lançar erro quando useTracking é usado fora do Provider', () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     
     // Envolver em act() e usar wrapper: undefined para garantir que não há Provider
     expect(() => {

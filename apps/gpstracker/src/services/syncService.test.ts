@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { syncLocations } from './syncService';
 import { db } from './localDatabase';
 import { firestore } from './firebase';
@@ -5,38 +6,38 @@ import { collection, writeBatch, doc } from 'firebase/firestore';
 import type { LocationRecord } from '../types/common';
 
 // Mocks
-jest.mock('./firebase', () => ({
+vi.mock('./firebase', () => ({
   firestore: {}
 }));
 
-jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(),
-  writeBatch: jest.fn(),
-  doc: jest.fn()
+vi.mock('firebase/firestore', () => ({
+  collection: vi.fn(),
+  writeBatch: vi.fn(),
+  doc: vi.fn()
 }));
 
-jest.mock('./localDatabase', () => ({
+vi.mock('./localDatabase', () => ({
   db: {
-    getUnsynced: jest.fn(),
-    markAsSynced: jest.fn()
+    getAllUnsynced: vi.fn(),
+    markAsSynced: vi.fn()
   }
 }));
 
 describe('syncService', () => {
-  let mockBatch: { set: jest.Mock; commit: jest.Mock };
+  let mockBatch: { set: ReturnType<typeof vi.fn>; commit: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     
     // Mock do batch do Firestore
     mockBatch = {
-      set: jest.fn(),
-      commit: jest.fn().mockResolvedValue(undefined)
+      set: vi.fn(),
+      commit: vi.fn().mockResolvedValue(undefined)
     };
     
-    (writeBatch as jest.Mock).mockReturnValue(mockBatch);
-    (collection as jest.Mock).mockReturnValue({});
-    (doc as jest.Mock).mockReturnValue({});
+    (writeBatch as ReturnType<typeof vi.fn>).mockReturnValue(mockBatch);
+    (collection as ReturnType<typeof vi.fn>).mockReturnValue({});
+    (doc as ReturnType<typeof vi.fn>).mockReturnValue({});
 
     // Mock do navigator.onLine
     Object.defineProperty(navigator, 'onLine', {
@@ -46,7 +47,7 @@ describe('syncService', () => {
   });
 
   it('deve retornar sucesso quando não há registros para sincronizar', async () => {
-    (db.getUnsynced as jest.Mock).mockResolvedValue([]);
+    (db.getAllUnsynced as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
     const result = await syncLocations();
 
@@ -83,7 +84,7 @@ describe('syncService', () => {
       }
     ];
 
-    (db.getUnsynced as jest.Mock).mockResolvedValue(mockRecords);
+    (db.getAllUnsynced as ReturnType<typeof vi.fn>).mockResolvedValue(mockRecords);
 
     const result = await syncLocations();
 
@@ -108,7 +109,7 @@ describe('syncService', () => {
       syncedCount: 0,
       error: 'Sem conexão com internet'
     });
-    expect(db.getUnsynced).not.toHaveBeenCalled();
+    expect(db.getAllUnsynced).not.toHaveBeenCalled();
   });
 
   it('deve lidar com erros durante o upload', async () => {
@@ -127,7 +128,7 @@ describe('syncService', () => {
       synced: 0
     }];
 
-    (db.getUnsynced as jest.Mock).mockResolvedValue(mockRecords);
+    (db.getAllUnsynced as ReturnType<typeof vi.fn>).mockResolvedValue(mockRecords);
 
     const result = await syncLocations();
 
@@ -151,7 +152,7 @@ describe('syncService', () => {
       synced: 0
     }));
 
-    (db.getUnsynced as jest.Mock).mockResolvedValue(mockRecords);
+    (db.getAllUnsynced as ReturnType<typeof vi.fn>).mockResolvedValue(mockRecords);
 
     const result = await syncLocations();
 

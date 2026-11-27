@@ -3,8 +3,6 @@ const nextConfig = {
   // Configuração básica
   reactStrictMode: true,
   
-  // Otimização de assets
-  optimizeFonts: true,
   
   // Configuração do webpack
   webpack: (config) => {

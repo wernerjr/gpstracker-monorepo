@@ -3,7 +3,7 @@
 import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import { useEffect, useState, useCallback } from 'react';
 import { db } from '@/lib/firebase';
-import { LocationRecord, TrackingSession } from '@/types/location';
+import { LocationRecord, TrackingSession, LOCATIONS_COLLECTION } from '@/types/location';
 import { SessionCard } from './SessionCard';
 import { Loading } from './Loading';
 
@@ -64,7 +64,7 @@ export function TrackingSessions({ onLoadingChange }: TrackingSessionsProps) {
     const fetchLocations = async () => {
       try {
         setLoading(true);
-        const locationsRef = collection(db, 'locations');
+        const locationsRef = collection(db, LOCATIONS_COLLECTION);
         const q = query(locationsRef, orderBy('timestamp', 'desc'));
         const querySnapshot = await getDocs(q);
         

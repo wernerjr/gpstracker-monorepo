@@ -1,18 +1,19 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { vi } from 'vitest';
 import { useToast } from '../../hooks/useToast';
 import UpdateButton from './index';
 
 // Mock do useToast
-jest.mock('../../hooks/useToast', () => ({
-  useToast: jest.fn()
+vi.mock('../../hooks/useToast', () => ({
+  useToast: vi.fn()
 }));
 
 describe('UpdateButton', () => {
-  const mockShowToast = jest.fn();
+  const mockShowToast = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    (useToast as jest.Mock).mockReturnValue({ showToast: mockShowToast });
+    vi.clearAllMocks();
+    (useToast as ReturnType<typeof vi.fn>).mockReturnValue({ showToast: mockShowToast });
   });
 
   it('deve renderizar o botão corretamente', () => {
@@ -25,12 +26,12 @@ describe('UpdateButton', () => {
   it('deve desabilitar o botão durante a atualização', async () => {
     // Mock do Service Worker
     const mockRegistration = {
-      update: jest.fn().mockResolvedValue(undefined)
+      update: vi.fn().mockResolvedValue(undefined)
     };
     
     Object.defineProperty(navigator, 'serviceWorker', {
       value: {
-        register: jest.fn().mockResolvedValue(mockRegistration)
+        register: vi.fn().mockResolvedValue(mockRegistration)
       },
       configurable: true
     });
@@ -56,12 +57,12 @@ describe('UpdateButton', () => {
 
   it('deve mostrar mensagem de sucesso após atualização', async () => {
     const mockRegistration = {
-      update: jest.fn().mockResolvedValue(undefined)
+      update: vi.fn().mockResolvedValue(undefined)
     };
     
     Object.defineProperty(navigator, 'serviceWorker', {
       value: {
-        register: jest.fn().mockResolvedValue(mockRegistration)
+        register: vi.fn().mockResolvedValue(mockRegistration)
       },
       configurable: true
     });
@@ -113,12 +114,12 @@ describe('UpdateButton', () => {
   it('deve mostrar mensagem de erro quando a atualização falha', async () => {
     const mockError = new Error('Falha na atualização');
     const mockRegistration = {
-      update: jest.fn().mockRejectedValue(mockError)
+      update: vi.fn().mockRejectedValue(mockError)
     };
     
     Object.defineProperty(navigator, 'serviceWorker', {
       value: {
-        register: jest.fn().mockResolvedValue(mockRegistration)
+        register: vi.fn().mockResolvedValue(mockRegistration)
       },
       configurable: true
     });
@@ -134,4 +135,4 @@ describe('UpdateButton', () => {
       'error'
     );
   });
-}); 
+});

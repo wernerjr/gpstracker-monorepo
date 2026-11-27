@@ -1,4 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
+import { vi } from 'vitest';
 import { SyncProvider, useSync } from './SyncContext';
 import { db } from '../services/localDatabase';
 import { syncLocations } from '../services/syncService';
@@ -6,19 +7,19 @@ import React from 'react';
 import { SyncResult } from '../types/common';
 
 // Mocks
-jest.mock('../services/localDatabase', () => ({
+vi.mock('../services/localDatabase', () => ({
   db: {
-    getUnsynced: jest.fn()
+    getAllUnsynced: vi.fn()
   }
 }));
 
-jest.mock('../services/syncService', () => ({
-  syncLocations: jest.fn()
+vi.mock('../services/syncService', () => ({
+  syncLocations: vi.fn()
 }));
 
 describe('SyncContext', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -37,7 +38,7 @@ describe('SyncContext', () => {
 
   it('deve atualizar unsyncedCount corretamente', async () => {
     const mockRecords = [{ id: 1 }, { id: 2 }];
-    (db.getUnsynced as jest.Mock).mockResolvedValue(mockRecords);
+    (db.getAllUnsynced as ReturnType<typeof vi.fn>).mockResolvedValue(mockRecords);
 
     const { result } = renderHook(() => useSync(), { wrapper });
 
@@ -50,7 +51,7 @@ describe('SyncContext', () => {
 
   it('deve sincronizar dados corretamente', async () => {
     const mockSyncResult = { success: true, syncedCount: 5 };
-    (syncLocations as jest.Mock).mockResolvedValue(mockSyncResult);
+    (syncLocations as ReturnType<typeof vi.fn>).mockResolvedValue(mockSyncResult);
 
     const { result } = renderHook(() => useSync(), { wrapper });
 
@@ -65,7 +66,7 @@ describe('SyncContext', () => {
 
   it('não deve permitir sincronização simultânea', async () => {
     const mockSyncResult: SyncResult = { success: true, syncedCount: 5 };
-    (syncLocations as jest.Mock).mockImplementation(() => 
+    (syncLocations as ReturnType<typeof vi.fn>).mockImplementation(() => 
       new Promise(resolve => setTimeout(() => resolve(mockSyncResult), 100))
     );
 
@@ -96,7 +97,7 @@ describe('SyncContext', () => {
 
   it('deve obter registros não sincronizados corretamente', async () => {
     const mockRecords = [{ id: 1 }, { id: 2 }];
-    (db.getUnsynced as jest.Mock).mockResolvedValue(mockRecords);
+    (db.getAllUnsynced as ReturnType<typeof vi.fn>).mockResolvedValue(mockRecords);
 
     const { result } = renderHook(() => useSync(), { wrapper });
 
@@ -110,21 +111,21 @@ describe('SyncContext', () => {
 
   it('deve lançar erro quando useSync é usado fora do Provider', () => {
     // Silencia os erros do console durante o teste
-    const consoleSpy = jest.spyOn(console, 'error');
+    const consoleSpy = vi.spyOn(console, 'error');
     consoleSpy.mockImplementation(() => {});
 
     try {
       renderHook(() => useSync());
-      fail('Deveria ter lançado um erro');
+      expect(false).toBe(true);
     } catch (error: unknown) {
       if (error instanceof Error) {
         expect(error).toBeInstanceOf(Error);
         expect(error.message).toBe('useSync must be used within a SyncProvider');
       } else {
-        fail('Erro deveria ser uma instância de Error');
+        expect(false).toBe(true);
       }
     }
 
     consoleSpy.mockRestore();
   });
-}); 
+});

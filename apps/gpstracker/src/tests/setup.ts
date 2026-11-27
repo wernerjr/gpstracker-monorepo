@@ -1,17 +1,18 @@
 import '@testing-library/jest-dom';
+import { vi } from 'vitest';
 
 // Tipos para o mock do navigator
 interface MockGeolocation {
-  getCurrentPosition: jest.Mock;
-  watchPosition: jest.Mock;
-  clearWatch: jest.Mock;
+  getCurrentPosition: ReturnType<typeof vi.fn>;
+  watchPosition: ReturnType<typeof vi.fn>;
+  clearWatch: ReturnType<typeof vi.fn>;
 }
 
 // Mock do GeolocationAPI
 const mockGeolocation: MockGeolocation = {
-  getCurrentPosition: jest.fn(),
-  watchPosition: jest.fn(),
-  clearWatch: jest.fn()
+  getCurrentPosition: vi.fn(),
+  watchPosition: vi.fn(),
+  clearWatch: vi.fn()
 };
 
 // Override do navigator.geolocation
@@ -24,18 +25,18 @@ Object.defineProperty(navigator, 'geolocation', {
 const mockLocalStorage = (() => {
   let store: { [key: string]: string } = {};
   return {
-    getItem: jest.fn((key: string) => store[key] || null),
-    setItem: jest.fn((key: string, value: string) => {
+    getItem: vi.fn((key: string) => store[key] || null),
+    setItem: vi.fn((key: string, value: string) => {
       store[key] = value.toString();
     }),
-    clear: jest.fn(() => {
+    clear: vi.fn(() => {
       store = {};
     }),
-    removeItem: jest.fn((key: string) => {
+    removeItem: vi.fn((key: string) => {
       delete store[key];
     }),
     length: 0,
-    key: jest.fn((index: number) => Object.keys(store)[index] || null)
+    key: vi.fn((index: number) => Object.keys(store)[index] || null)
   };
 })();
 

@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
 import { ErrorBoundary } from './index';
 
 // Componente que força um erro
 const ComponenteComErro = () => {
   throw new Error('Erro de teste');
-  return null;
 };
 
 // Componente normal para testar renderização sem erros
@@ -12,7 +12,7 @@ const ComponenteNormal = () => <div>Conteúdo normal</div>;
 
 describe('ErrorBoundary', () => {
   // Silencia os erros do console durante os testes
-  const consoleSpy = jest.spyOn(console, 'error');
+  const consoleSpy = vi.spyOn(console, 'error');
   beforeAll(() => {
     consoleSpy.mockImplementation(() => {});
   });
@@ -57,7 +57,7 @@ describe('ErrorBoundary', () => {
   });
 
   it('deve recarregar a página quando o botão "Tentar Novamente" é clicado', () => {
-    const mockReload = jest.fn();
+    const mockReload = vi.fn();
     Object.defineProperty(window, 'location', {
       value: { reload: mockReload },
       writable: true
@@ -90,4 +90,4 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Ops! Algo deu errado')).toBeInTheDocument();
   });
-}); 
+});

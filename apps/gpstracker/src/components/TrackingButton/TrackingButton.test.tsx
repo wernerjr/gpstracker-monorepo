@@ -1,12 +1,13 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
 import { TrackingButton } from './index';
 
 describe('TrackingButton', () => {
-  const mockStartTracking = jest.fn();
-  const mockStopTracking = jest.fn();
+  const mockStartTracking = vi.fn();
+  const mockStopTracking = vi.fn();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('deve renderizar o botão de iniciar quando não está rastreando', () => {

@@ -1,10 +1,11 @@
 import Dexie, { Table } from 'dexie';
+import { vi } from 'vitest';
 import { db } from './localDatabase';
 import type { LocationRecord } from '../types/common';
 
 // Mock do Dexie
-jest.mock('dexie', () => {
-  const actualDexie = jest.requireActual('dexie');
+vi.mock('dexie', async () => {
+  const actualDexie = await vi.importActual<typeof import('dexie')>('dexie');
   return {
     __esModule: true,
     default: class DexieMock extends actualDexie.default {
@@ -19,12 +20,12 @@ jest.mock('dexie', () => {
         // Inicialização da tabela locations
         Object.defineProperty(this, 'locations', {
           value: {
-            add: jest.fn(),
-            bulkAdd: jest.fn(),
-            where: jest.fn(),
-            update: jest.fn(),
-            delete: jest.fn(),
-            bulkDelete: jest.fn()
+            add: vi.fn(),
+            bulkAdd: vi.fn(),
+            where: vi.fn(),
+            update: vi.fn(),
+            delete: vi.fn(),
+            bulkDelete: vi.fn()
           },
           writable: true
         });
@@ -43,12 +44,12 @@ describe('LocalDatabase', () => {
 
     // Mock das operações do Dexie com tipagem correta
     const mockTable = {
-      add: jest.fn().mockImplementation((data: Partial<LocationRecord>) => {
+      add: vi.fn().mockImplementation((data: Partial<LocationRecord>) => {
         const id = currentId++;
         mockData.set(id, { ...data, id } as LocationRecord);
         return Promise.resolve(id);
       }),
-      bulkAdd: jest.fn().mockImplementation((records: Partial<LocationRecord>[]) => {
+      bulkAdd: vi.fn().mockImplementation((records: Partial<LocationRecord>[]) => {
         const ids = records.map(record => {
           const id = currentId++;
           mockData.set(id, { ...record, id } as LocationRecord);
@@ -56,21 +57,27 @@ describe('LocalDatabase', () => {
         });
         return Promise.resolve(ids);
       }),
-      where: jest.fn().mockReturnValue({
-        equals: jest.fn().mockReturnValue({
-          offset: jest.fn().mockReturnValue({
-            limit: jest.fn().mockReturnValue({
-              reverse: jest.fn().mockReturnValue({
-                toArray: jest.fn().mockImplementation(() => {
+      where: vi.fn().mockReturnValue({
+        equals: vi.fn().mockReturnValue({
+          reverse: vi.fn().mockReturnValue({
+            offset: vi.fn().mockReturnValue({
+              limit: vi.fn().mockReturnValue({
+                toArray: vi.fn().mockImplementation(() => {
                   return Promise.resolve(
                     Array.from(mockData.values())
                       .filter(record => record.synced === 0)
                   );
                 })
               })
+            }),
+            toArray: vi.fn().mockImplementation(() => {
+              return Promise.resolve(
+                Array.from(mockData.values())
+                  .filter(record => record.synced === 0)
+              );
             })
           }),
-          count: jest.fn().mockImplementation(() => {
+          count: vi.fn().mockImplementation(() => {
             return Promise.resolve(
               Array.from(mockData.values())
                 .filter(record => record.synced === 0)
@@ -79,18 +86,18 @@ describe('LocalDatabase', () => {
           })
         })
       }),
-      update: jest.fn().mockImplementation((id: number, changes: Partial<LocationRecord>) => {
+      update: vi.fn().mockImplementation((id: number, changes: Partial<LocationRecord>) => {
         const record = mockData.get(id);
         if (record) {
           mockData.set(id, { ...record, ...changes });
         }
         return Promise.resolve();
       }),
-      delete: jest.fn().mockImplementation((id: number) => {
+      delete: vi.fn().mockImplementation((id: number) => {
         mockData.delete(id);
         return Promise.resolve();
       }),
-      bulkDelete: jest.fn().mockImplementation((ids: number[]) => {
+      bulkDelete: vi.fn().mockImplementation((ids: number[]) => {
         ids.forEach(id => mockData.delete(id));
         return Promise.resolve();
       })

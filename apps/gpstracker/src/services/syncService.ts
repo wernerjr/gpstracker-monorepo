@@ -1,7 +1,7 @@
 import { collection, writeBatch, doc } from 'firebase/firestore';
+import { LOCATIONS_COLLECTION, type LocationRecord, type SyncResult } from '@gpstracker/types';
 import { firestore } from './firebase';
 import { db } from './localDatabase';
-import { LocationRecord, SyncResult } from '../types/common';
 import { BATCH_SIZE } from '../constants';
 
 const uploadLocations = async (records: LocationRecord[]): Promise<SyncResult> => {
@@ -13,7 +13,7 @@ const uploadLocations = async (records: LocationRecord[]): Promise<SyncResult> =
       const batchRecords = records.slice(i, i + BATCH_SIZE);
       
       for (const record of batchRecords) {
-        const docRef = doc(collection(firestore, 'locations'));
+        const docRef = doc(collection(firestore, LOCATIONS_COLLECTION));
         batch.set(docRef, {
           guid: record.guid,
           trackingId: record.trackingId || null,
