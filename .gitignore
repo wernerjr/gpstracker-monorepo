@@ -38,6 +38,14 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Workspace artifacts (not part of monorepo source)
+.agents/
+.claude/
+docs/
+AGENTS.md
+gpstracker.orig/
+gpstrackerdashboard.orig/
+
 # Testing
 coverage
 *.lcov
