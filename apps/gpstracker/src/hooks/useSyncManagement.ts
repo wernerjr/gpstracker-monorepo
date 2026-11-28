@@ -2,10 +2,9 @@ import { useState, useCallback, useEffect } from 'react';
 import { useSync } from '../contexts/SyncContext';
 import { db } from '../services/localDatabase';
 import { syncLocations } from '../services/syncService';
-import { LocationRecord } from '../types/common';
+import type { LocationRecord, SyncResult } from '../types/location';
 import { EVENTS } from '../utils/events';
 import styles from '../pages/SyncPage/styles.module.css';
-import { SyncResult } from '../types/sync';
 import { useToast } from '../hooks/useToast';
 import { ERROR_MESSAGES } from '../constants/messages';
 
@@ -67,7 +66,7 @@ export const useSyncManagement = (): SyncManagementReturn => {
   const handleSync = async (): Promise<SyncResult> => {
     if (isSyncing) {
       showToast('Sincronização em andamento', 'error');
-      return { success: false, error: 'Sincronização em andamento' };
+      return { success: false, syncedCount: 0, error: 'Sincronização em andamento' };
     }
 
     setIsSyncing(true);
@@ -89,7 +88,8 @@ export const useSyncManagement = (): SyncManagementReturn => {
       showToast(`Erro na sincronização: ${errorMessage}`, 'error');
       return {
         success: false,
-        error: errorMessage
+        syncedCount: 0,
+        error: errorMessage,
       };
     } finally {
       setIsSyncing(false);

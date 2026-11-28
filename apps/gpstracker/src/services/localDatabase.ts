@@ -1,5 +1,5 @@
 import Dexie from 'dexie';
-import type { LocationRecord } from '../types/common';
+import type { LocationRecord } from '../types/location';
 
 export type { LocationRecord };
 

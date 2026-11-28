@@ -1,0 +1,211 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - '.github/workflows/**'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target environment
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+      scope:
+        description: Apps to deploy
+        required: true
+        default: both
+        type: choice
+        options:
+          - both
+          - mobile-app
+          - dashboard
+
+concurrency:
+  group: deploy-${{ github.ref }}-${{ inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TARGET_ENV: ${{ inputs.target || 'staging' }}
+  DEPLOY_SCOPE: ${{ inputs.scope || 'both' }}
+  VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  guard:
+    name: Validate deploy prerequisites
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mobile: ${{ steps.scope.outputs.mobile }}
+      dashboard: ${{ steps.scope.outputs.dashboard }}
+    env:
+      VERCEL_PROJECT_ID_MOBILE: ${{ vars.VERCEL_PROJECT_ID_MOBILE }}
+      VERCEL_PROJECT_ID_DASHBOARD: ${{ vars.VERCEL_PROJECT_ID_DASHBOARD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve scope
+        id: scope
+        run: |
+          case "$DEPLOY_SCOPE" in
+            mobile-app)
+              echo "mobile=true" >> "$GITHUB_OUTPUT"
+              echo "dashboard=false" >> "$GITHUB_OUTPUT"
+              ;;
+            dashboard)
+              echo "mobile=false" >> "$GITHUB_OUTPUT"
+              echo "dashboard=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "mobile=true" >> "$GITHUB_OUTPUT"
+              echo "dashboard=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - name: Validate configuration
+        run: |
+          [ -n "$VERCEL_TOKEN" ] || { echo "::error::VERCEL_TOKEN secret is missing"; exit 1; }
+          [ -n "$VERCEL_ORG_ID" ] || { echo "::error::VERCEL_ORG_ID variable is missing"; exit 1; }
+          if [ "$DEPLOY_SCOPE" != "dashboard" ]; then
+            [ -n "$VERCEL_PROJECT_ID_MOBILE" ] || { echo "::error::VERCEL_PROJECT_ID_MOBILE variable is missing"; exit 1; }
+          fi
+          if [ "$DEPLOY_SCOPE" != "mobile-app" ]; then
+            [ -n "$VERCEL_PROJECT_ID_DASHBOARD" ] || { echo "::error::VERCEL_PROJECT_ID_DASHBOARD variable is missing"; exit 1; }
+          fi
+          if [ "$TARGET_ENV" = "production" ]; then
+            if grep -Eq 'allow[[:space:]]+read[[:space:]]*,[[:space:]]*write[[:space:]]*:[[:space:]]*if[[:space:]]+true' apps/gpstracker/firestore.rules; then
+              echo "::error::firestore.rules allows public read/write; production deploy is blocked"
+              exit 1
+            fi
+          fi
+
+  deploy-mobile:
+    name: Deploy mobile PWA
+    needs: guard
+    if: needs.guard.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'staging' }}
+    timeout-minutes: 25
+    env:
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID_MOBILE }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Pull Vercel settings and environment variables
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then
+            npx --yes vercel@latest pull --yes --environment=production
+          else
+            npx --yes vercel@latest pull --yes --environment=preview
+          fi
+
+      - name: Build
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then
+            npx --yes vercel@latest build --prod
+          else
+            npx --yes vercel@latest build
+          fi
+
+      - name: Deploy
+        id: deploy
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then
+            url=$(npx --yes vercel@latest deploy --prebuilt --prod --archive=tgz)
+          else
+            url=$(npx --yes vercel@latest deploy --prebuilt --archive=tgz)
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 "$DEPLOY_URL" > /dev/null
+
+  deploy-dashboard:
+    name: Deploy dashboard
+    needs: [guard, deploy-mobile]
+    if: |
+      needs.guard.outputs.dashboard == 'true' &&
+      (needs.deploy-mobile.result == 'success' || needs.deploy-mobile.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'staging' }}
+    timeout-minutes: 25
+    env:
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID_DASHBOARD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Pull Vercel settings and environment variables
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then
+            npx --yes vercel@latest pull --yes --environment=production
+          else
+            npx --yes vercel@latest pull --yes --environment=preview
+          fi
+
+      - name: Build
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then
+            npx --yes vercel@latest build --prod
+          else
+            npx --yes vercel@latest build
+          fi
+
+      - name: Deploy
+        id: deploy
+        run: |
+          if [ "$TARGET_ENV" = "production" ]; then
+            url=$(npx --yes vercel@latest deploy --prebuilt --prod --archive=tgz)
+          else
+            url=$(npx --yes vercel@latest deploy --prebuilt --archive=tgz)
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 "$DEPLOY_URL" > /dev/null

@@ -1,5 +1,9 @@
 import { collection, writeBatch, doc } from 'firebase/firestore';
-import { LOCATIONS_COLLECTION, type LocationRecord, type SyncResult } from '@gpstracker/types';
+import {
+  LOCATIONS_COLLECTION,
+  type LocationRecord,
+  type SyncResult,
+} from '../types/location';
 import { firestore } from './firebase';
 import { db } from './localDatabase';
 import { BATCH_SIZE } from '../constants';

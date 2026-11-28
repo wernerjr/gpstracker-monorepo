@@ -70,8 +70,8 @@ src/
 │   ├── localDatabase.ts        # Dexie schema and CRUD for `locations`
 │   └── syncService.ts          # Batch upload to Firestore
 ├── types/
-│   ├── common.ts               # LocationData, LocationRecord, SyncResult, etc.
-│   ├── sync.ts                 # SyncRecord, SyncState
+│   ├── location.ts             # Re-exports domain types from @gpstracker/types
+│   ├── common.ts               # App-specific context types (re-exports domain types)
 │   ├── environment.d.ts        # Env var types
 │   └── declarations.d.ts       # Module declarations
 └── utils/
@@ -80,19 +80,19 @@ src/
 
 ## Data model
 
-### Local record (`LocationRecord` in `src/types/common.ts`)
+### Local record (`LocationRecord` from `@gpstracker/types` via `src/types/location.ts`)
 
 ```ts
 interface LocationRecord {
   id?: number;          // Dexie auto-increment key
   guid: string;         // Session UUID
-  trackingId?: string;  // Optional external tracking id
+  trackingId?: string | null;  // Optional external tracking id
   latitude: number;
   longitude: number;
   accuracy: number;
   speed: number;        // km/h (converted from m/s)
   timestamp: number;    // epoch ms from Geolocation API
-  synced: number;       // 0 = pending, 1 = synced
+  synced?: number;      // 0 = pending, 1 = synced (set by Dexie layer)
 }
 ```
 
@@ -113,12 +113,12 @@ The app writes documents with these fields (see `src/services/syncService.ts`):
 Environment variables (`.env`):
 
 ```bash
-REACT_APP_FIREBASE_API_KEY=
-REACT_APP_FIREBASE_AUTH_DOMAIN=
-REACT_APP_FIREBASE_PROJECT_ID=        # required; app throws if missing
-REACT_APP_FIREBASE_STORAGE_BUCKET=
-REACT_APP_FIREBASE_MESSAGING_SENDER_ID=
-REACT_APP_FIREBASE_APP_ID=
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=             # required; app throws if missing
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
 ```
 
 ### Runtime constants (`src/constants/index.ts`)

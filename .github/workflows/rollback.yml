@@ -1,0 +1,64 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to roll back
+        required: true
+        default: dashboard
+        type: choice
+        options:
+          - mobile-app
+          - dashboard
+      deployment:
+        description: Previous Vercel deployment ID or URL to promote
+        required: true
+        type: string
+      confirm:
+        description: Type ROLLBACK to confirm
+        required: true
+        type: string
+
+concurrency:
+  group: rollback-${{ inputs.app }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  rollback:
+    name: Roll back production deployment
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    steps:
+      - name: Validate confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          DEPLOYMENT: ${{ inputs.deployment }}
+        run: |
+          [ "$CONFIRM" = "ROLLBACK" ] || { echo "::error::type ROLLBACK to confirm"; exit 1; }
+          [ -n "$DEPLOYMENT" ] || { echo "::error::deployment ID or URL is required"; exit 1; }
+
+      - name: Resolve Vercel project
+        id: project
+        run: |
+          if [ "${{ inputs.app }}" = "mobile-app" ]; then
+            echo "id=${{ vars.VERCEL_PROJECT_ID_MOBILE }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "id=${{ vars.VERCEL_PROJECT_ID_DASHBOARD }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Roll back
+        env:
+          DEPLOYMENT: ${{ inputs.deployment }}
+          VERCEL_PROJECT_ID: ${{ steps.project.outputs.id }}
+        run: |
+          [ -n "$VERCEL_PROJECT_ID" ] || { echo "::error::Vercel project ID is missing"; exit 1; }
+          npx --yes vercel@latest rollback "$DEPLOYMENT" --timeout 5m

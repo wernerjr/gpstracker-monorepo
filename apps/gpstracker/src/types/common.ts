@@ -1,17 +1,6 @@
-export interface LocationData {
-  latitude: number;
-  longitude: number;
-  speed: number;
-  timestamp: number;
-}
+import type { LocationData, LocationRecord, SyncResult } from './location';
 
-export interface LocationRecord extends LocationData {
-  id?: number;
-  guid: string;
-  trackingId?: string;
-  accuracy: number;
-  synced: number;
-}
+export type { LocationData, LocationRecord, SyncResult } from './location';
 
 export interface TrackingContextData {
   isTracking: boolean;
@@ -32,12 +21,6 @@ export interface SyncContextData {
   getUnsyncedRecords: () => Promise<LocationRecord[]>;
 }
 
-export interface SyncResult {
-  success: boolean;
-  syncedCount: number;
-  error?: string;
-}
-
 export interface SyncManagementReturn {
   unsyncedRecords: LocationRecord[];
   isSyncing: boolean;
@@ -49,4 +32,4 @@ export interface SyncManagementReturn {
   handleDeleteUnsynced: () => Promise<void>;
   loadUnsyncedRecords: (page: number, append?: boolean) => Promise<void>;
   loadMoreRecords: () => void;
-} 
+}
