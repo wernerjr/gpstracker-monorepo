@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase';
 import { LocationRecord, TrackingSession, LOCATIONS_COLLECTION } from '@/types/location';
 import { SessionCard } from './SessionCard';
 import { Loading } from './Loading';
+import { formatCsvFilename, sessionsToCsv } from '@/utils/csv';
 
 interface TrackingSessionsProps {
   onLoadingChange?: (loading: boolean) => void;
@@ -106,6 +107,23 @@ export function TrackingSessions({ onLoadingChange }: TrackingSessionsProps) {
     return R * c; // em metros
   };
 
+  const handleExportCsv = () => {
+    if (sessions.length === 0) return;
+
+    const csv = sessionsToCsv(sessions);
+    const filename = formatCsvFilename(new Date());
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   if (error) {
     return (
       <div className="text-red-500 text-center p-4">
@@ -114,17 +132,45 @@ export function TrackingSessions({ onLoadingChange }: TrackingSessionsProps) {
     );
   }
 
-  if (loading) {
-    return <Loading />;
-  }
-
   return (
-    <div className="h-[calc(100vh-12rem)] modern-scroll">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-1">
-        {sessions.map((session) => (
-          <SessionCard key={session.startTime} session={session} />
-        ))}
+    <div className="h-[calc(100vh-12rem)] flex flex-col modern-scroll">
+      <div className="flex items-center justify-end mb-4 px-1">
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={loading || sessions.length === 0}
+          title="Exportar os itens visíveis para CSV"
+          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:bg-neutral-800 disabled:text-gray-500 disabled:cursor-not-allowed rounded-lg transition-colors"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+            />
+          </svg>
+          Exportar CSV
+        </button>
       </div>
+
+      {loading ? (
+        <Loading />
+      ) : (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-1">
+            {sessions.map((session) => (
+              <SessionCard key={session.startTime} session={session} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 } 
