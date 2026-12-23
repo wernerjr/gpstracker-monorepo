@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { db } from '@/lib/firebase';
 import { LocationRecord, TrackingSession, LOCATIONS_COLLECTION } from '@/types/location';
 import { SessionCard } from './SessionCard';
+import { SessionsSummary } from './SessionsSummary';
 import { Loading } from './Loading';
 import { formatCsvFilename, sessionsToCsv } from '@/utils/csv';
 
@@ -134,30 +135,35 @@ export function TrackingSessions({ onLoadingChange }: TrackingSessionsProps) {
 
   return (
     <div className="h-[calc(100vh-12rem)] flex flex-col modern-scroll">
-      <div className="flex items-center justify-end mb-4 px-1">
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          disabled={loading || sessions.length === 0}
-          title="Exportar os itens visíveis para CSV"
-          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:bg-neutral-800 disabled:text-gray-500 disabled:cursor-not-allowed rounded-lg transition-colors"
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
+      <div className="flex flex-col gap-3 mb-4 px-1 lg:flex-row lg:items-center">
+        {!loading && sessions.length > 0 && (
+          <SessionsSummary sessions={sessions} />
+        )}
+        <div className="flex justify-end lg:ml-auto shrink-0">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={loading || sessions.length === 0}
+            title="Exportar os itens visíveis para CSV"
+            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:bg-neutral-800 disabled:text-gray-500 disabled:cursor-not-allowed rounded-lg transition-colors"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-            />
-          </svg>
-          Exportar CSV
-        </button>
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+              />
+            </svg>
+            Exportar CSV
+          </button>
+        </div>
       </div>
 
       {loading ? (
